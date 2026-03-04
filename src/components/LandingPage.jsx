@@ -15,12 +15,38 @@ import dollarImg from '../assets/dollar.webp';
 
 export default function LandingPage() {
     const [email, setEmail] = useState('');
+    const [status, setStatus] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        console.log("Submitted:", email);
-        alert(`Thanks! Email submitted: ${email}`);
-        setEmail('');
+        if (!email) return;
+
+        setIsLoading(true);
+        setStatus('');
+
+        try {
+            const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001';
+            const response = await fetch(`${API_URL}/api/waitlist`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email }),
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                setStatus('success');
+                setEmail('');
+            } else {
+                setStatus(data.error || 'Something went wrong.');
+            }
+        } catch (error) {
+            console.error("Submission error:", error);
+            setStatus('Failed to connect to the server.');
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     return (
@@ -77,11 +103,26 @@ export default function LandingPage() {
                     />
                     <button
                         type="submit"
-                        className="absolute right-1.5 top-1/2 -translate-y-1/2 px-4 sm:px-5 h-[42px] bg-[#1d1d1f] hover:bg-black hover:scale-105 active:scale-95 transition-all duration-300 rounded-full flex items-center justify-center text-white text-[13px] sm:text-[15px] font-semibold tracking-wide shadow-sm"
+                        disabled={isLoading}
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 px-4 sm:px-5 h-[42px] bg-[#1d1d1f] hover:bg-black hover:scale-105 active:scale-95 transition-all duration-300 rounded-full flex items-center justify-center text-white text-[13px] sm:text-[15px] font-semibold tracking-wide shadow-sm disabled:opacity-75 disabled:hover:scale-100 disabled:cursor-not-allowed"
                     >
-                        Join Waitlist
+                        {isLoading ? 'Joining...' : 'Join Waitlist'}
                     </button>
                 </motion.form>
+
+                {/* Status Message */}
+                {status && (
+                    <motion.div
+                        initial={{ opacity: 0, y: 5 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className={`mt-4 text-[14px] font-medium tracking-tight px-4 py-2 rounded-full border backdrop-blur-md ${status === 'success'
+                            ? 'bg-green-50/80 text-green-700 border-green-200'
+                            : 'bg-red-50/80 text-red-700 border-red-200'
+                            }`}
+                    >
+                        {status === 'success' ? 'Thanks for joining our waitlist!' : status}
+                    </motion.div>
+                )}
             </div>
 
 
